@@ -53,7 +53,7 @@ Backend-приложение на Java Spring Boot для управления �
 
 ### 1. Запуск через Docker Compose
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 # 🌐 Конфигурация и доступ к ресурсам
