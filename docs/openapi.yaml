@@ -1,1 +1,605 @@
-# Здесь будет OpenAPI описание всех доступных эндпоинтов и моделей данных.
+openapi: 3.1.0
+info:
+  title: Bank Cards API
+  version: 1.0.0
+  description: API for authentication, user management, and bank card operations.
+
+servers:
+  - url: http://localhost:8080/bank-rest-api
+    description: Local server
+
+tags:
+  - name: Authentication
+    description: API for authentication and access management
+  - name: BankCard
+    description: API for bank card operations
+  - name: UserAccount
+    description: API for CRUD user account
+
+paths:
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequestDto'
+      responses:
+        '200':
+          description: Successful authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              example: "refresh-token-value"
+      responses:
+        '200':
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
+  /bank-cards/:
+    get:
+      tags:
+        - BankCard
+      summary: Get user's bank cards
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: cardNumber
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [ ACTIVE, BLOCKED ]
+        - in: query
+          name: ownerId
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of bank cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BankCardDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
+    post:
+      tags:
+        - BankCard
+      summary: Create a new bank card
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreateRequestDto'
+      responses:
+        '200':
+          description: Card created successfully
+        '403':
+          description: Forbidden
+
+  /bank-cards/balance/{cardId}:
+    get:
+      tags:
+        - BankCard
+      summary: Get current balance
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: cardId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current balance
+          content:
+            application/json:
+              schema:
+                type: number
+                format: double
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
+  /bank-cards/block/{cardId}:
+    put:
+      tags:
+        - BankCard
+      summary: Block a bank card
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: cardId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card blocked
+        '403':
+          description: Forbidden
+
+  /bank-cards/activate/{cardId}:
+    put:
+      tags:
+        - BankCard
+      summary: Activate a bank card
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: cardId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card activated
+        '403':
+          description: Forbidden
+
+  /bank-cards/request-block/{cardId}:
+    put:
+      tags:
+        - BankCard
+      summary: Request card block
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: cardId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Block requested
+        '403':
+          description: Forbidden
+
+  /bank-cards/{cardId}:
+    delete:
+      tags:
+        - BankCard
+      summary: Delete a bank card
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: cardId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card deleted
+        '403':
+          description: Forbidden
+
+  /bank-cards/transfer:
+    post:
+      tags:
+        - BankCard
+      summary: Transfer between user's own cards
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequestDto'
+      responses:
+        '200':
+          description: Transfer successful
+        '403':
+          description: Forbidden
+        '500':
+          description: Unsupported transfer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
+  /users/:
+    get:
+      tags:
+        - UserAccount
+      summary: Get paginated list of users
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: lastName
+          schema:
+            type: string
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [ CUSTOMER, ADMINISTRATIVE ]
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserDto'
+        '403':
+          description: Forbidden
+
+    post:
+      tags:
+        - UserAccount
+      summary: Create a new user
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateEditableDto'
+      responses:
+        '200':
+          description: User created
+        '403':
+          description: Forbidden
+
+  /users/{userId}:
+    put:
+      tags:
+        - UserAccount
+      summary: Update an existing user
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateEditableDto'
+      responses:
+        '200':
+          description: User updated
+        '403':
+          description: Forbidden
+
+    delete:
+      tags:
+        - UserAccount
+      summary: Delete a user
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User deleted
+        '403':
+          description: Forbidden
+
+  /users/{userId}/block:
+    put:
+      tags:
+        - UserAccount
+      summary: Block a user
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User blocked
+        '403':
+          description: Forbidden
+
+  /users/{userId}/activate:
+    put:
+      tags:
+        - UserAccount
+      summary: Activate a user
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User activated
+        '403':
+          description: Forbidden
+
+security:
+  - BearerAuth: [ ]
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AuthRequestDto:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: password123
+
+    AuthResponseDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresAt:
+          type: integer
+        authorities:
+          type: array
+          items:
+            type: string
+        userId:
+          type: string
+        username:
+          type: string
+
+    ErrorResponseDto:
+      type: object
+      properties:
+        status:
+          type: integer
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        details:
+          type: string
+
+    BankCardDto:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        balance:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [ ACTIVE, BLOCKED ]
+        expirationCard:
+          type: string
+          example: "2025-12"
+        ownerId:
+          type: string
+        ownerName:
+          type: string
+        requestedBlock:
+          type: boolean
+        createTimestamp:
+          type: string
+          format: date-time
+        lastTransactionTimestamp:
+          type: string
+          format: date-time
+
+    CardCreateRequestDto:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+        initialBalance:
+          type: number
+          format: double
+          default: 0.0
+        validityMonths:
+          type: integer
+          default: 36
+
+    CardSearchRequestDto:
+      type: object
+      properties:
+        page:
+          type: integer
+          default: 0
+        size:
+          type: integer
+          default: 10
+        cardNumber:
+          type: string
+        status:
+          type: string
+          enum: [ ACTIVE, BLOCKED ]
+        ownerId:
+          type: string
+
+    TransferRequestDto:
+      type: object
+      required:
+        - fromCardId
+        - toCardId
+        - amount
+      properties:
+        fromCardId:
+          type: string
+        toCardId:
+          type: string
+        amount:
+          type: number
+          format: double
+
+    UserCreateEditableDto:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        middleName:
+          type: string
+        role:
+          type: string
+          enum: [ CUSTOMER, ADMINISTRATIVE ]
+
+    UserAccountSearchRequestDto:
+      type: object
+      properties:
+        page:
+          type: integer
+          default: 0
+        size:
+          type: integer
+          default: 10
+        lastName:
+          type: string
+        role:
+          type: string
+          enum: [ CUSTOMER, ADMINISTRATIVE ]
+
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        middleName:
+          type: string
+        role:
+          type: string
+        active:
+          type: boolean
+        createTimestamp:
+          type: string
+          format: date-time
+        loginTimestamp:
+          type: string
+          format: date-time
+        updateTimestamp:
+          type: string
+          format: date-time
